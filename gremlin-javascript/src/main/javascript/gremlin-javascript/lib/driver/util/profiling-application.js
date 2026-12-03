@@ -225,26 +225,25 @@ async function runThroughputTest(args, url, measurements, errorsPerExecution) {
     let errors = 0;
 
     const start = performance.now();
-    const promises = [];
-
-    for (let r = 0; r < args.requests; r++) {
-      const script = execChooser ? execChooser.next() : args.script;
-      const client = clients[r % clients.length];
-      promises.push((async () => {
-        await sem.acquire();
+    // Run `parallelism` workers; each sends its next request when the previous
+    // one finishes, so no promise is created per request up front.
+    let nextReq = 0;
+    const worker = async () => {
+      for (;;) {
+        const r = nextReq++;
+        if (r >= args.requests) return;
+        const script = execChooser ? execChooser.next() : args.script;
+        const client = clients[r % clients.length];
         const reqStart = performance.now();
         try {
           await client.submit(script);
           if ((performance.now() - reqStart) > args.tooSlowThreshold) tooSlow++;
         } catch (e) {
           errors++;
-        } finally {
-          sem.release();
         }
-      })());
-    }
-
-    await Promise.allSettled(promises);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(args.parallelism, args.requests) }, worker));
     const elapsed = (performance.now() - start) / 1000;
     const rps = Math.round(args.requests / elapsed);
     totalRps += rps;

@@ -185,6 +185,7 @@ def _resolve_test(test_name: str, spec: dict, filters: dict) -> List[dict]:
         pool_map = sweep["pool_by_glv"] or {}
         par_map = spec.get("parallelism_by_glv") or {}
         requests = spec.get("requests")
+        pool_tiers = spec.get("requests_by_pool") or {}
         for glv in glvs:
             parallelism = par_map.get(glv, par_map.get("default"))
             for pool in pool_map.get(glv, []):
@@ -199,7 +200,7 @@ def _resolve_test(test_name: str, spec: dict, filters: dict) -> List[dict]:
                         point_value=pool,
                         pool=pool,
                         parallelism=parallelism,
-                        requests=requests,
+                        requests=_tier_lookup(pool_tiers.get(glv), pool) or requests,
                         warmups=warmups,
                         executions=executions,
                     )
