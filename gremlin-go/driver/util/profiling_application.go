@@ -168,6 +168,7 @@ func main() {
 func createClient(url string, poolSize int) (*gremlingo.Client, error) {
 	return gremlingo.NewClient(url, func(settings *gremlingo.ClientSettings) {
 		settings.MaxConnections = poolSize
+		settings.MaxIdleConnections = poolSize
 		settings.LogVerbosity = gremlingo.Error
 	})
 }

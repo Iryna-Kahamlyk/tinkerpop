@@ -85,6 +85,12 @@ _JAVA_MULTIPLEX_MAX_IN_PROCESS = 64
 _JAVA_MULTIPLEX_PARALLELISM = 16
 _DOTNET_MULTIPLEX_MAX_IN_PROCESS = 16
 _JS_MULTIPLEX_POOL_SIZE = 8
+# Go multiplex (tuned): one WS connection per this many in-flight requests
+# (C=1000 -> 16 connections). Opening a connection per request was slower.
+_GO_MULTIPLEX_REQUESTS_PER_CONNECTION = 64
+# .NET multiplex (tuned): allow this many times more in-process requests per
+# connection than the pool math needs, so a busy connection does not fail requests.
+_DOTNET_MULTIPLEX_HEADROOM = 2
 
 
 def _multiplex_knobs(concurrency: int, max_in_process_cap: int) -> Tuple[int, int]:
@@ -285,6 +291,10 @@ def _build_flag_style(
 
 
 def _build_go(cell: dict, config) -> Tuple[List[str], Dict[str, str]]:
+    if (config.concurrency_model == "multiplex" and cell["metric"] != "latency"
+            and cell["concurrency"] is not None and cell["pool"] is None):
+        pool, _ = _multiplex_knobs(cell["concurrency"], _GO_MULTIPLEX_REQUESTS_PER_CONNECTION)
+        cell = dict(cell, pool=pool, parallelism=cell["concurrency"])
     return _build_flag_style(cell, config, "go"), {}
 
 
@@ -314,6 +324,7 @@ def _build_dotnet_multiplex(cell: dict, config, timeout: int) -> List[str]:
     max_ip: Optional[int] = None
     if concurrency is not None:
         pool, max_ip = _multiplex_knobs(concurrency, _DOTNET_MULTIPLEX_MAX_IN_PROCESS)
+        max_ip *= _DOTNET_MULTIPLEX_HEADROOM
         parallelism: Optional[int] = concurrency
     else:
         pool = cell["pool"]

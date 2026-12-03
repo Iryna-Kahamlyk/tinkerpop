@@ -58,16 +58,36 @@ tests:
       default:
         "<=4": 1000
         "<=16": 5000
-        "<=64": 10000
-        "<=128": 30000
-        "<=1000": 50000
-        ">": 500000
+        "<=64": 30000
+        "<=128": 75000
+        "<=256": 150000
+        "<=512": 300000
+        "<=1000": 600000
+        ">": 1500000
+      # tuned: javascript
+      javascript:
+        "<=4": 1000
+        "<=16": 5000
+        "<=64": 30000
+        "<=128": 60000
+        "<=256": 100000
+        ">": 200000
+      java:
+        "<=4": 1000
+        "<=16": 5000
+        "<=64": 30000
+        "<=128": 75000
+        "<=256": 150000
+        "<=512": 300000
+        "<=1000": 600000
+        ">": 1500000
       python:
         "<=4": 500
-        "<=16": 1000
-        "<=64": 3000
-        "<=1000": 5000
-        ">": 10000
+        "<=16": 2000
+        "<=64": 10000
+        "<=128": 20000
+        "<=256": 30000
+        ">": 50000
 
   # Category 5: pool sensitivity. Parallelism fixed high (per GLV), pool
   # swept across four per-GLV points.
@@ -85,5 +105,20 @@ tests:
       javascript: 64
       default: 256
     requests: 50000
+    # Java: request count by pool size, so each run lasts long enough that
+    # opening connections does not dominate the timed window.
+    requests_by_pool:
+      java:
+        "<=128": 75000
+        "<=512": 300000
+        ">": 1000000
+      javascript:
+        "<=8": 10000
+        "<=32": 30000
+        ">": 50000
+      python:
+        "<=8": 5000
+        "<=32": 15000
+        ">": 50000
     warmups: 5
     executions: 3
