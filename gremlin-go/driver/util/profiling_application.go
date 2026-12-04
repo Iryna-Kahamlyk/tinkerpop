@@ -363,6 +363,10 @@ func runLatencyTest(url string, warmups, executions int, exercise bool,
 			os.Exit(1)
 		}
 
+		// Untimed request first so the connection is open before timing starts.
+		if prs, perr := client.Submit("g.inject(1)"); perr == nil {
+			_, _ = prs.All()
+		}
 		start := time.Now()
 		s := chooser.next()
 		rs, err := client.Submit(s)
@@ -454,6 +458,10 @@ func runLatencyTest(url string, warmups, executions int, exercise bool,
 			os.Exit(1)
 		}
 
+		// Untimed request first so the connection is open before timing starts.
+		if prs, perr := client.Submit("g.inject(1)"); perr == nil {
+			_, _ = prs.All()
+		}
 		start := time.Now()
 		s := chooser.next()
 		rs, err := client.Submit(s)

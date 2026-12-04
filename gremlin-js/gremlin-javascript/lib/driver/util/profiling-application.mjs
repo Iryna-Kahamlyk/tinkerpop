@@ -304,6 +304,8 @@ async function runLatencyTest(args, url, measurements, errorsPerExecution) {
 
   for (let w = 1; w <= args.warmups; w++) {
     const client = new Client(url);
+    // Untimed request first so the connection is open before timing starts.
+    await client.submit('g.inject(1)', null);
     try {
       const start = performance.now();
       const resultCount = await executeQuery(client, args.script);
@@ -333,6 +335,8 @@ async function runLatencyTest(args, url, measurements, errorsPerExecution) {
     }
 
     const client = new Client(url);
+    // Untimed request first so the connection is open before timing starts.
+    await client.submit('g.inject(1)', null);
     let errors = 0;
     let resultCount = 0;
     let elapsed = 0;
