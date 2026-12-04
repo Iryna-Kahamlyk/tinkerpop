@@ -140,6 +140,9 @@ class ProfilingApplication:
         execution_id = "[{}]".format(self._execution_name)
         client = self._create_client()
         try:
+            # Untimed request first so the connection is open before timing starts.
+            for _ in client.submit("1+1"):
+                pass
             start = time.perf_counter_ns()
             try:
                 result_set = client.submit(self._script)

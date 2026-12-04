@@ -57,6 +57,7 @@ Concurrency realization (model == ``pool``):
     ``maxConnectionPoolSize``).
 """
 
+import os
 from typing import Dict, List, Optional, Tuple
 
 # Java caps submission parallelism at this value on HTTP: beyond it, more
@@ -85,6 +86,10 @@ _JAVA_MULTIPLEX_MAX_IN_PROCESS = 64
 _JAVA_MULTIPLEX_PARALLELISM = 16
 _DOTNET_MULTIPLEX_MAX_IN_PROCESS = 16
 _JS_MULTIPLEX_POOL_SIZE = 8
+# Python over HTTP (4.0): every pooled connection brings its own driver thread and event
+# loop, all sharing one GIL, so beyond this many connections throughput falls. Concurrency
+# stays C (C submitting threads); extra requests wait in the driver for a free connection.
+_PYTHON_HTTP_MAX_POOL = 128
 # Go multiplex (tuned): one WS connection per this many in-flight requests
 # (C=1000 -> 16 connections). Opening a connection per request was slower.
 _GO_MULTIPLEX_REQUESTS_PER_CONNECTION = 64
@@ -387,11 +392,22 @@ def _build_python(cell: dict, config) -> Tuple[List[str], Dict[str, str]]:
     # Websocket branches (3.7) need an explicit transport; HTTP (4.0) does not.
     if config.transport == "ws":
         trailing += ["--transport", "ws"]
+    elif (cell["metric"] != "latency" and cell["concurrency"] is not None
+            and cell["pool"] is None):
+        cell = dict(cell, pool=min(cell["concurrency"], _PYTHON_HTTP_MAX_POOL),
+                    parallelism=cell["concurrency"])
     return _build_flag_style(cell, config, "python", trailing=trailing), {}
 
 
+def _build_java_io_threads(cell: dict, config) -> Tuple[List[str], Dict[str, str]]:
+    # The profiling app defaults nioPoolSize to 1, while the driver defaults to one I/O
+    # thread per CPU. Pass the driver default so Java runs as a user would run it.
+    argv, env = _build_java(cell, config)
+    return argv + ["nioPoolSize", str(os.cpu_count() or 1)], env
+
+
 _DISPATCH = {
-    "java": _build_java,
+    "java": _build_java_io_threads,
     "go": _build_go,
     "dotnet": _build_dotnet,
     "javascript": _build_javascript,

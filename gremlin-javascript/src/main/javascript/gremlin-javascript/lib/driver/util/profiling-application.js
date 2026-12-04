@@ -284,6 +284,8 @@ async function runLatencyTest(args, url, measurements, errorsPerExecution) {
 
   for (let w = 1; w <= args.warmups; w++) {
     const client = new Client(url, { mimeType: 'application/vnd.graphbinary-v1.0' });
+    // Untimed request first so the connection is open before timing starts.
+    await client.submit('1+1');
     try {
       const start = performance.now();
       const result = await client.submit(args.script);
@@ -314,6 +316,8 @@ async function runLatencyTest(args, url, measurements, errorsPerExecution) {
     }
 
     const client = new Client(url, { mimeType: 'application/vnd.graphbinary-v1.0' });
+    // Untimed request first so the connection is open before timing starts.
+    await client.submit('1+1');
     let errors = 0;
     let resultCount = 0;
     let elapsed = 0;
