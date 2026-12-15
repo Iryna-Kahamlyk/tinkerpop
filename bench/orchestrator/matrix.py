@@ -162,7 +162,9 @@ def _resolve_test(test_name: str, spec: dict, filters: dict) -> List[dict]:
         tiers = spec.get("requests_by_concurrency") or {}
         for glv in glvs:
             tier = tiers.get(glv, tiers.get("default"))
-            for concurrency in sweep["concurrency"]:
+            # sweep3: optional per-GLV extra concurrency points
+            extra = (sweep.get("concurrency_extra_by_glv") or {}).get(glv, [])
+            for concurrency in list(sweep["concurrency"]) + list(extra):
                 if not _match(conc_filter, concurrency):
                     continue
                 cells.append(

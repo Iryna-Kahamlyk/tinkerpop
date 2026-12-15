@@ -307,7 +307,9 @@ def _build_dotnet(cell: dict, config) -> Tuple[List[str], Dict[str, str]]:
     # common.sh's run_dotnet exports server-GC + a large min threadpool and
     # always launches with a 600s timeout floor.
     timeout = cell["timeout"] if cell["timeout"] is not None else _DOTNET_DEFAULT_TIMEOUT_MS
-    env = {"DOTNET_GCServer": "1", "DOTNET_ThreadPool_MinThreads": "1024"}
+    # sweep3: the runtime reads DOTNET_gcServer (case-sensitive on Linux); the old DOTNET_GCServer had no
+    # effect, and DOTNET_ThreadPool_MinThreads is not a .NET 8 setting (min threads stayed at the default).
+    env = {"DOTNET_gcServer": "1"}
     if config.concurrency_model == "multiplex" and cell["metric"] != "latency":
         argv = _build_dotnet_multiplex(cell, config, timeout)
     else:

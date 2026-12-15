@@ -31,7 +31,7 @@ tests:
         tiny: "g.V()"
         medium: "g.V().repeat(both()).times(12)"
     warmups: 2
-    executions: 3
+    executions: 10
     timeout: 600000
 
   # Category 3: Java-only peak throughput (lazy pool growth, long steady
@@ -43,7 +43,7 @@ tests:
     pool: 5000
     requests: 5000000
     warmups: 2
-    executions: 3
+    executions: 5
 
   # Category 4: concurrency scaling curve. Request counts are tiered by
   # concurrency, per GLV, with a "default" fallback for everything but
@@ -52,8 +52,11 @@ tests:
     metric: throughput
     sweep:
       concurrency: [4, 16, 64, 128, 256, 512, 1000, 5000]
+      # sweep3: extra concurrency point for Java, which still scales at C=5000
+      concurrency_extra_by_glv:
+        java: [10000]
     warmups: 2
-    executions: 3
+    executions: 5
     requests_by_concurrency:
       default:
         "<=4": 1000
@@ -112,4 +115,4 @@ tests:
         "<=32": 15000
         ">": 50000
     warmups: 5
-    executions: 3
+    executions: 5
