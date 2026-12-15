@@ -86,6 +86,8 @@ public class ProfilingApplication {
     private int errors = 0;
 
     private final ExecutorService executor;
+    // sweep3: throughput reuses one client per run (warmups, priming, executions) so its connections stay open
+    private static Client sharedThroughputClient = null;
 
     public ProfilingApplication(final String executionName, final Cluster cluster, final int requests, final ExecutorService executor,
                                 final String script, final int tooSlowThreshold, final boolean exercise, final boolean suppressStackTraces) {
@@ -103,7 +105,7 @@ public class ProfilingApplication {
         final AtomicInteger tooSlow = new AtomicInteger(0);
         final AtomicInteger errors = new AtomicInteger(0);
 
-        final Client client = cluster.connect();
+        final Client client = sharedThroughputClient != null ? sharedThroughputClient : cluster.connect();
         final String executionId = "[" + executionName + "]";
         try {
             final CountDownLatch latch = new CountDownLatch(requests);
@@ -148,7 +150,7 @@ public class ProfilingApplication {
             this.errors = errors.get() + 1;
             return 0;
         } finally {
-            client.close();
+            if (client != sharedThroughputClient) client.close();
         }
     }
 
@@ -295,6 +297,8 @@ public class ProfilingApplication {
 
                 // not much point to continuing with a line of tests if we can't get at least minExpectedRps.
                 final AtomicBoolean meetsRpsExpectation = new AtomicBoolean(true);
+                sharedThroughputClient = cluster.connect();
+                sharedThroughputClient.init();
                 System.out.println("---------------------------WARMUP CYCLE---------------------------");
                 for (int ix = 0; ix < warmups && meetsRpsExpectation.get(); ix++) {
                     final long averageRequestsPerSecond = new ProfilingApplication("warmup-" + (ix + 1), cluster, 1000, executor, script, tooSlowThreshold, exercise, suppressStackTraces).executeThroughput();
@@ -307,6 +311,10 @@ public class ProfilingApplication {
 
                 // no need to execute this if we didn't pass the basic expectation in the warmups
                 if (exercise || meetsRpsExpectation.get()) {
+                    // untimed priming pass with the measured request count, so all connections are open
+                    System.out.println("---------------------------PRIMING CYCLE--------------------------");
+                    new ProfilingApplication("prime", cluster, requests, executor, script, tooSlowThreshold, exercise, suppressStackTraces).executeThroughput();
+                    TimeUnit.MILLISECONDS.sleep(pauseBetweenRuns);
                     final long start = System.nanoTime();
                     System.out.println("----------------------------TEST CYCLE----------------------------");
                     for (int ix = 0; ix < executions && !exceededTimeout.get(); ix++) {
@@ -320,6 +328,8 @@ public class ProfilingApplication {
                     }
                 }
 
+                sharedThroughputClient.close();
+                sharedThroughputClient = null;
                 final int averageRequestPerSecond = !meetsRpsExpectation.get() || exceededTimeout.get() ? 0 : Math.round(totalRequestsPerSecond / executions);
                 System.out.println(String.format("avg req/sec: %s", averageRequestPerSecond));
                 if (f != null) {
