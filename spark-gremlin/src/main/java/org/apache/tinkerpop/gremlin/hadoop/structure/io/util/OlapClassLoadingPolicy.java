@@ -35,9 +35,8 @@ import java.util.Set;
  * The policy itself carries no knowledge of which classes are "built in" or where names come from; callers assemble
  * one from whatever trusted sources apply to them &mdash; product built-ins, the operator-supplied
  * {@code gremlin.io.approvedClasses} configuration (see {@link Builder#approveFrom(Configuration)}), and any classes
- * already declared in a trusted graph configuration. This keeps the type module-neutral: modules such as
- * {@code hadoop-gremlin} and {@code spark-gremlin} contribute their own built-in class names rather than having them
- * hard-coded here.
+ * already declared in a trusted graph configuration. This keeps the type module-neutral: callers such as
+ * {@code SparkGraphComputer} contribute their own built-in class names rather than having them hard-coded here.
  */
 public final class OlapClassLoadingPolicy {
 

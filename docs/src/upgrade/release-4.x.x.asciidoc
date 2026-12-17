@@ -33,9 +33,45 @@ complete list of all the modifications that are part of this release.
 
 === Upgrading for Users
 
+==== Removal of hadoop-gremlin
+
+The `hadoop-gremlin` module has been removed. It provides no `GraphComputer` of its own, as OLAP execution comes from
+`SparkGraphComputer`, so the parts that Spark relies on now ship with `spark-gremlin`. These include
+`HadoopGraph`, the Gryo, GraphSON and Script input and output formats, `FileSystemStorage`, the `Constants` for the
+`gremlin.hadoop.*` properties and the sample `conf/hadoop/*.properties` files. Their package names are unchanged, so
+existing properties files and code that use these classes continue to work.
+
+Users who depended on `hadoop-gremlin` should depend on `spark-gremlin` instead. In the Gremlin Console, the
+`tinkerpop.hadoop` plugin has been merged into `tinkerpop.spark`, which now provides the `hdfs` and `fs` bindings
+alongside `spark`. A `plugins.txt` that still lists `HadoopGremlinPlugin` is cleaned up by the Console on startup, and
+`:plugin use tinkerpop.spark` is all that is needed.
+
+[source,text]
+----
+gremlin> :install org.apache.tinkerpop spark-gremlin 4.0.0
+==>Loaded: [org.apache.tinkerpop, spark-gremlin, 4.0.0] - restart the console to use [tinkerpop.spark]
+gremlin> :plugin use tinkerpop.spark
+==>tinkerpop.spark activated
+gremlin> hdfs
+==>storage[DFS[DFSClient[clientName=DFSClient_NONMAPREDUCE_1229457199_1, ugi=user (auth:SIMPLE)]]]
+----
+
+See: link:https://tinkerpop.apache.org/docs/4.0.0/reference/#spark-gremlin[Spark-Gremlin]
+
 === Upgrading for Providers
 
 ==== Graph System Providers
+
+===== hadoop-gremlin Classes Removed
+
+Providers that build on `hadoop-gremlin`, for example with a custom `InputFormat` for `HadoopGraph`, should replace
+that dependency with `spark-gremlin`. The classes they use keep their names and packages. Code that was only used by
+the never-implemented `MapReduceGraphComputer` has been removed: `MapReduceGraphComputer`, `MapReduceHelper`,
+`HadoopMap`, `HadoopReduce`, `HadoopCombine`, `ObjectWritableComparator`, `GraphFilterInputFormat`,
+`GraphFilterRecordReader` and `VertexWritableIterator`, along with the `Constants` fields
+`GREMLIN_HADOOP_JOB_PREFIX`, `GREMLIN_HADOOP_MAP_REDUCE_CLASS` and `HIDDEN_ITERATION`. `GraphFilterInputFormat` needs no
+replacement, because `SparkGraphComputer` applies a graph filter itself when the `InputFormat` does not implement
+`GraphFilterAware`.
 
 ==== Graph Driver Providers
 
